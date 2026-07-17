@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MHP Dispatch — Release Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --navy:#1B2A4A;
+    --navy-deep:#111c33;
+    --gold:#B08D3E;
+    --gold-soft:#D8C08C;
+    --steel:#3D5A80;
+    --parchment:#F7F5F0;
+    --paper:#FFFFFF;
+    --ink:#22262C;
+    --ink-soft:#5B5F66;
+    --hair:#DAD4C6;
+    --ok:#2E7D4F;
+    --err:#B3402A;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--parchment);
+    color:var(--ink);
+    font-family:'IBM Plex Sans',sans-serif;
+    min-height:100vh;
+  }
+  ::selection{background:var(--gold-soft);}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    background:var(--navy);
+    background-image:linear-gradient(180deg,var(--navy) 0%, var(--navy-deep) 100%);
+    color:#fff;
+    padding:18px 28px;
+    display:flex;
+    align-items:center;
+    gap:16px;
+    border-bottom:3px solid var(--gold);
+  }
+  .badge-mark{
+    width:38px;height:38px;border-radius:50%;
+    background:conic-gradient(from 210deg, var(--gold), #7a5f24, var(--gold));
+    display:flex;align-items:center;justify-content:center;
+    flex:none;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);
+  }
+  .badge-mark::after{
+    content:"";
+    width:16px;height:16px;
+    background:var(--navy-deep);
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  }
+  .topbar h1{
+    font-family:'Source Serif 4',serif;
+    font-weight:700;
+    font-size:20px;
+    letter-spacing:.02em;
+    margin:0;
+    line-height:1.1;
+  }
+  .topbar .sub{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.12em;
+    color:var(--gold-soft);
+    text-transform:uppercase;
+    margin-top:3px;
+  }
+
+  /* ---------- Layout ---------- */
+  .wrap{
+    display:grid;
+    grid-template-columns:minmax(340px,440px) 1fr;
+    min-height:calc(100vh - 76px);
+  }
+  @media (max-width:920px){
+    .wrap{grid-template-columns:1fr;}
+  }
+
+  /* ---------- Form panel ---------- */
+  .form-panel{
+    background:var(--paper);
+    border-right:1px solid var(--hair);
+    padding:28px 30px 60px;
+  }
+  .panel-eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--steel);
+    margin:0 0 4px;
+  }
+  .panel-title{
+    font-family:'Source Serif 4',serif;
+    font-size:22px;
+    font-weight:600;
+    margin:0 0 22px;
+    color:var(--navy);
+  }
+  fieldset{
+    border:none;
+    padding:0;
+    margin:0 0 26px;
+  }
+  legend{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    padding:0 0 8px;
+    width:100%;
+    border-bottom:1px solid var(--hair);
+    margin-bottom:14px;
+  }
+  label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--navy);
+    margin:0 0 5px;
+  }
+  .field{margin-bottom:14px;}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  input[type=text], input[type=url], input[type=date], input[type=time], textarea{
+    width:100%;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:14px;
+    padding:9px 11px;
+    border:1px solid var(--hair);
+    border-radius:3px;
+    background:#FCFBF8;
+    color:var(--ink);
+  }
+  input:focus, textarea:focus{
+    outline:none;
+    border-color:var(--steel);
+    box-shadow:0 0 0 3px rgba(61,90,128,.15);
+    background:#fff;
+  }
+  textarea{resize:vertical;min-height:150px;line-height:1.5;}
+  .hint{font-size:11.5px;color:var(--ink-soft);margin-top:4px;}
+
+  .webhook-box{
+    background:var(--parchment);
+    border:1px dashed var(--hair);
+    border-radius:4px;
+    padding:14px 16px 16px;
+  }
+  .webhook-box .hint{margin-top:6px;}
+
+  .send-btn{
+    width:100%;
+    background:var(--navy);
+    color:#fff;
+    border:none;
+    padding:14px 18px;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:600;
+    font-size:14.5px;
+    letter-spacing:.03em;
+    border-radius:3px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .send-btn:hover{background:var(--navy-deep);}
+  .send-btn:active{transform:translateY(1px);}
+  .send-btn:disabled{background:#9aa2b1;cursor:not-allowed;}
+  .send-btn .stamp{
+    width:9px;height:9px;
+    background:var(--gold);
+    transform:rotate(45deg);
+    flex:none;
+  }
+
+  .status{
+    margin-top:12px;
+    font-size:12.5px;
+    font-family:'IBM Plex Mono',monospace;
+    padding:9px 11px;
+    border-radius:3px;
+    display:none;
+  }
+  .status.show{display:block;}
+  .status.ok{background:#E8F4EC;color:var(--ok);border:1px solid #bfe3cb;}
+  .status.err{background:#FBEAE5;color:var(--err);border:1px solid #f1c5b8;}
+  .status.pending{background:#EFF2F6;color:var(--steel);border:1px solid #d4dce6;}
+
+  /* ---------- Preview panel ---------- */
+  .preview-panel{
+    padding:36px 40px 60px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .preview-eyebrow{
+    align-self:flex-start;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--steel);
+    margin-bottom:16px;
+  }
+
+  #capture-area{
+    width:680px;
+    max-width:100%;
+    background:var(--paper);
+    box-shadow:0 10px 30px rgba(20,25,40,.14), 0 1px 0 rgba(20,25,40,.06);
+    border:1px solid var(--hair);
+  }
+  .doc-address{
+    text-align:right;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    padding:10px 26px 0;
+  }
+  .doc-banner{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    background:var(--navy);
+    background-image:linear-gradient(135deg,var(--navy) 0%, var(--navy-deep) 100%);
+    padding:18px 24px;
+    margin:10px 26px 0;
+  }
+  .doc-badge{
+    width:52px;height:52px;border-radius:50%;
+    background:conic-gradient(from 210deg, var(--gold), #7a5f24, var(--gold));
+    flex:none;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);
+  }
+  .doc-badge::after{
+    content:"";
+    width:22px;height:22px;
+    background:var(--navy-deep);
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  }
+  .doc-banner h2{
+    font-family:'Source Serif 4',serif;
+    color:#fff;
+    font-size:23px;
+    font-weight:700;
+    margin:0;
+    letter-spacing:.01em;
+  }
+  .doc-banner .sub{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.12em;
+    color:var(--gold-soft);
+    margin-top:4px;
+  }
+  .doc-release-bar{
+    background:var(--steel);
+    color:#fff;
+    text-align:center;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:600;
+    font-size:12.5px;
+    letter-spacing:.08em;
+    padding:7px 0;
+    margin:22px 26px 0;
+  }
+  .doc-title{
+    text-align:center;
+    font-family:'Source Serif 4',serif;
+    font-weight:700;
+    font-size:23px;
+    color:var(--navy);
+    margin:26px 26px 4px;
+    min-height:30px;
+    word-wrap:break-word;
+  }
+  .doc-meta{
+    text-align:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin:0 26px 18px;
+  }
+  .doc-divider{
+    height:2px;
+    background:var(--gold);
+    margin:0 26px 20px;
+  }
+  .doc-body{
+    font-size:13.5px;
+    line-height:1.7;
+    color:var(--ink);
+    margin:0 26px 24px;
+    min-height:90px;
+    white-space:pre-wrap;
+    word-wrap:break-word;
+  }
+  .doc-body:empty::before, .doc-body.placeholder::before{
+    content:"Main body of information, as much as necessary.";
+    font-style:italic;
+    color:var(--ink-soft);
+  }
+  .doc-table{
+    margin:0 26px 22px;
+    border-top:1px solid var(--hair);
+  }
+  .doc-row{
+    display:grid;
+    grid-template-columns:120px 1fr;
+    border-bottom:1px solid var(--hair);
+  }
+  .doc-row .k{
+    background:var(--parchment);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--navy);
+    font-weight:600;
+    padding:9px 12px;
+  }
+  .doc-row .v{
+    font-size:13px;
+    color:var(--ink);
+    padding:9px 14px;
+  }
+  .doc-footnote{
+    font-size:10.5px;
+    font-style:italic;
+    text-decoration:underline;
+    color:var(--ink-soft);
+    margin:0 26px;
+    padding-bottom:22px;
+  }
+  .doc-footer{
+    text-align:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:var(--ink-soft);
+    border-top:1px solid var(--hair);
+    padding:10px 0;
+    letter-spacing:.05em;
+  }
+
+  .preview-hint{
+    margin-top:16px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono',monospace;
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="badge-mark"></div>
+  <div>
+    <h1>Montana Highway Patrol — Dispatch</h1>
+    <div class="sub">Release Manager &amp; Discord Delivery</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- FORM PANEL -->
+  <div class="form-panel">
+    <p class="panel-eyebrow">New Entry</p>
+    <h2 class="panel-title">Compose Release</h2>
+
+    <form id="release-form">
+      <fieldset>
+        <legend>Release Details</legend>
+        <div class="field">
+          <label for="title">Title of Release</label>
+          <input type="text" id="title" placeholder="e.g. I-90 Closure Near Bozeman Pass" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="date">Date</label>
+            <input type="date" id="date" />
+          </div>
+          <div class="field">
+            <label for="time">Time</label>
+            <input type="time" id="time" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="body">Body</label>
+          <textarea id="body" placeholder="Main body of information, as much as necessary."></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Signed By</legend>
+        <div class="field">
+          <label for="writer">Writer</label>
+          <input type="text" id="writer" placeholder="(Your name)" />
+        </div>
+        <div class="field">
+          <label for="department">Department</label>
+          <input type="text" id="department" value="Montana Highway Patrol, Public Information Office" />
+        </div>
+        <div class="field">
+          <label for="director">Director</label>
+          <input type="text" id="director" value="Alex Stone" />
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Discord Delivery</legend>
+        <div class="webhook-box">
+          <label for="webhook">Channel Webhook URL</label>
+          <input type="url" id="webhook" placeholder="https://discord.com/api/webhooks/..." />
+          <p class="hint">Saved locally in this browser only. Create one under a channel's Settings → Integrations → Webhooks.</p>
+        </div>
+      </fieldset>
+
+      <button type="submit" class="send-btn" id="send-btn">
+        <span class="stamp"></span>
+        Send Release to Discord
+      </button>
+      <div class="status" id="status"></div>
+    </form>
+  </div>
+
+  <!-- PREVIEW PANEL -->
+  <div class="preview-panel">
+    <p class="preview-eyebrow">Live Preview — Exactly What Gets Sent</p>
+
+    <div id="capture-area">
+      <div class="doc-address">18 Trooper Drive, Boulder, MT 59632</div>
+      <div class="doc-banner">
+        <div class="doc-badge"></div>
+        <div>
+          <h2>MONTANA HIGHWAY PATROL</h2>
+          <div class="sub">PUBLIC INFORMATION OFFICE</div>
+        </div>
+      </div>
+      <div class="doc-release-bar">FOR IMMEDIATE RELEASE</div>
+      <div class="doc-title" id="pv-title">[ Title of Release ]</div>
+      <div class="doc-meta" id="pv-meta">MM/DD/YY &nbsp;|&nbsp; Time of Release</div>
+      <div class="doc-divider"></div>
+      <div class="doc-body placeholder" id="pv-body"></div>
+      <div class="doc-table">
+        <div class="doc-row"><div class="k">Writer</div><div class="v" id="pv-writer">(Your name)</div></div>
+        <div class="doc-row"><div class="k">Department</div><div class="v" id="pv-department">Montana Highway Patrol, Public Information Office</div></div>
+        <div class="doc-row"><div class="k">Date</div><div class="v" id="pv-date-row">—</div></div>
+        <div class="doc-row"><div class="k">Director</div><div class="v" id="pv-director">Alex Stone</div></div>
+      </div>
+      <div class="doc-footnote">For any concerns about this release, or other substandard releases, please contact the Division Director.</div>
+      <div class="doc-footer">Montana Highway Patrol &nbsp;|&nbsp; Public Information Office</div>
+    </div>
+
+    <p class="preview-hint">This exact layout is captured as an image and posted to your Discord channel.</p>
+  </div>
+
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const fields = ['title','date','time','body','writer','department','director'];
+  const webhookInput = $('webhook');
+
+  // Restore saved values (site is self-hosted, not a Claude.ai artifact — safe to use localStorage here)
+  window.addEventListener('DOMContentLoaded', () => {
+    fields.forEach(f => {
+      const saved = localStorage.getItem('mhp_' + f);
+      if (saved !== null && $(f)) $(f).value = saved;
+    });
+    const savedHook = localStorage.getItem('mhp_webhook');
+    if (savedHook) webhookInput.value = savedHook;
+    updatePreview();
+  });
+
+  function formatDate(iso){
+    if(!iso) return '';
+    const [y,m,d] = iso.split('-');
+    return `${m}/${d}/${y.slice(2)}`;
+  }
+  function formatTime(t){
+    if(!t) return '';
+    let [h,min] = t.split(':').map(Number);
+    const ampm = h >= 12 ? 'P.M.' : 'A.M.';
+    h = h % 12; if(h===0) h=12;
+    return `${h}:${String(min).padStart(2,'0')} ${ampm}`;
+  }
+
+  function updatePreview(){
+    $('pv-title').textContent = $('title').value.trim() || '[ Title of Release ]';
+
+    const d = formatDate($('date').value);
+    const t = formatTime($('time').value);
+    $('pv-meta').textContent = (d || 'MM/DD/YY') + '  |  ' + (t || 'Time of Release');
+
+    const bodyEl = $('pv-body');
+    const bodyVal = $('body').value.trim();
+    bodyEl.textContent = bodyVal;
+    bodyEl.classList.toggle('placeholder', bodyVal === '');
+
+    $('pv-writer').textContent = $('writer').value.trim() || '(Your name)';
+    $('pv-department').textContent = $('department').value.trim() || 'Montana Highway Patrol, Public Information Office';
+    $('pv-date-row').textContent = d || '—';
+    $('pv-director').textContent = $('director').value.trim() || 'Alex Stone';
+
+    fields.forEach(f => { if($(f)) localStorage.setItem('mhp_' + f, $(f).value); });
+  }
+
+  fields.forEach(f => { if($(f)) $(f).addEventListener('input', updatePreview); });
+  webhookInput.addEventListener('input', () => localStorage.setItem('mhp_webhook', webhookInput.value));
+
+  function setStatus(kind, msg){
+    const el = $('status');
+    el.className = 'status show ' + kind;
+    el.textContent = msg;
+  }
+
+  $('release-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const hook = webhookInput.value.trim();
+    if(!hook){
+      setStatus('err', 'Add a Discord webhook URL before sending.');
+      return;
+    }
+    if(!/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//.test(hook)){
+      setStatus('err', 'That doesn\'t look like a valid Discord webhook URL.');
+      return;
+    }
+
+    const btn = $('send-btn');
+    btn.disabled = true;
+    setStatus('pending', 'Rendering document…');
+
+    try{
+      const canvas = await html2canvas($('capture-area'), { scale: 2, backgroundColor: '#ffffff' });
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+
+      setStatus('pending', 'Sending to Discord…');
+
+      const titleVal = $('title').value.trim() || 'Untitled Release';
+      const dateVal = formatDate($('date').value);
+      const timeVal = formatTime($('time').value);
+      const writerVal = $('writer').value.trim() || 'Unknown';
+
+      const payload = {
+        username: 'MHP Dispatch',
+        embeds: [{
+          title: 'FOR IMMEDIATE RELEASE',
+          description: `**${titleVal}**\n${dateVal || 'MM/DD/YY'} · ${timeVal || 'Time of Release'}`,
+          color: 0x1B2A4A,
+          footer: { text: `Filed by ${writerVal} · Montana Highway Patrol` }
+        }],
+        attachments: []
+      };
+
+      const form = new FormData();
+      form.append('payload_json', JSON.stringify(payload));
+      form.append('files[0]', blob, 'mhp-release.png');
+
+      const resp = await fetch(hook, { method: 'POST', body: form });
+
+      if(resp.ok){
+        setStatus('ok', 'Release sent to Discord.');
+      } else {
+        const text = await resp.text();
+        setStatus('err', 'Discord rejected the request (' + resp.status + '). ' + text.slice(0,140));
+      }
+    } catch(err){
+      setStatus('err', 'Something went wrong: ' + err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+
+</body>
+</html>
